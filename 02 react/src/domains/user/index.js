@@ -1,0 +1,2 @@
+// public API, 외부에서는 이 파일로만 import
+export { USER_SEARCH_POPUP_URL, USER_SEARCH_MSG } from './model/userSearchContract'

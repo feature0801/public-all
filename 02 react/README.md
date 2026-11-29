@@ -2,7 +2,7 @@
 
 다른 프로젝트에서 참고하기 위한 기본 구조 / 공통 로직 샘플 프로젝트.
 
-- Vite + React 19 + TypeScript
+- Vite + React 19 (JavaScript)
 - react-router-dom (data router)
 - 경로 alias: `@/` → `src/`
 
@@ -19,42 +19,68 @@ npm run lint
 
 ```
 src/
-├── app/router.tsx          # 라우트 정의 (MainLayout / PopupLayout 분리)
-├── layouts/                # MainLayout(헤더+메뉴), PopupLayout(팝업 전용)
-├── pages/
-│   ├── HomePage.tsx
-│   ├── PopupDemoPage.tsx   # popup 유틸 사용 예제
-│   └── popup/              # window.open 으로 열리는 페이지
-├── shared/
-│   ├── hooks/usePopupMessage.ts
-│   ├── types/
-│   └── utils/popup.ts
-└── styles/global.css
+├── main.jsx                  # 진입점
+├── app/                      # 앱 설정
+│   ├── App.jsx
+│   ├── init/                 # 앱 시작 시 1회 등록 (공통코드 → shared 연결)
+│   ├── layout/               # MainLayout(헤더+메뉴), PopupLayout(팝업 전용)
+│   ├── providers/            # 전역 Provider (TanStack Query)
+│   ├── router/               # 라우트 정의
+│   └── styles/               # 전역 스타일
+├── pages/                    # 화면 단위 폴더 (ui/, 필요하면 model/)
+│   ├── home/
+│   ├── popup-demo/           # Window Popup 예제
+│   ├── common-code-demo/     # 공통코드 예제
+│   ├── order-list/           # 주문 조회 예제 (model: 스키마 / 파라미터 변환 / 컬럼)
+│   ├── user-search-popup/    # window.open 으로 열리는 팝업
+│   ├── customer-search-popup/
+│   └── not-found/
+├── domains/                  # 업무 도메인별 폴더 (api/, model/, ui/ 중 필요한 것만)
+│   ├── common-code/          # 공통코드 API, 스토어, CodeSelect / CodeLabel
+│   ├── customer/             # 거래처 API, 쿼리, 검색 팝업 계약
+│   ├── order/                # 주문 API, 쿼리
+│   └── user/                 # 사용자 검색 팝업 계약
+├── shared/                   # 도메인을 모르는 공통 모듈
+│   ├── api/                  # http 클라이언트, queryClient
+│   ├── config/               # (비어 있음)
+│   ├── lib/
+│   │   ├── code-source/      # 코드 조회 인터페이스 (구현은 common-code 도메인)
+│   │   ├── format/           # 표시 포맷
+│   │   └── popup/            # window popup 유틸
+│   └── ui/
+│       ├── data-grid/        # AG Grid 래퍼, 컬럼 정의
+│       ├── pagination/
+│       └── search-form/      # 검색 폼 (필드, 검증, 파라미터 변환, 훅)
+└── mocks/                    # 더미 API / 더미 데이터
 ```
+
+- 각 폴더는 `index.js` 로 공개한 것만 밖에서 import 한다 (`pages/*`, `domains/*`, `shared` 의 모듈 폴더).
+- 의존 방향: `app → pages → domains → shared`. `shared` 는 도메인을 import 하지 않는다.
+- `mocks` 는 `domains/{d}/api` 에서 `USE_MOCK` 일 때 사용한다.
 
 ## 상태관리 (zustand + TanStack Query)
 
 ### 역할 분담
 | 구분 | 담당 | 예 | 위치 |
 | --- | --- | --- | --- |
-| 앱 전체가 공유하는 기준 데이터 / 클라이언트 상태 | **zustand** | 공통코드 | `domains/{d}/model/{d}Store.ts` |
-| 검색조건으로 조회하는 목록 등 조회 결과 | **TanStack Query** | 주문 그리드 조회, 거래처 검색 팝업 | `domains/{d}/model/{d}Queries.ts` |
+| 앱 전체가 공유하는 기준 데이터 / 클라이언트 상태 | **zustand** | 공통코드 | `domains/{d}/model/{d}Store.js` |
+| 검색조건으로 조회하는 목록 등 조회 결과 | **TanStack Query** | 주문 그리드 조회, 거래처 검색 팝업 | `domains/{d}/model/{d}Queries.js` |
 
 ```
 src/
-├── app/providers/AppProviders.tsx         # QueryClientProvider + ReactQueryDevtools(개발 모드만)
+├── app/providers/AppProviders.jsx         # QueryClientProvider + ReactQueryDevtools(개발 모드만)
 ├── shared/api/
-│   ├── http.ts                            # fetch 래퍼, ApiError
-│   └── queryClient.ts                     # QueryClient 기본 옵션
+│   ├── http.js                            # fetch 래퍼, ApiError
+│   └── queryClient.js                     # QueryClient 기본 옵션
 ├── domains/
 │   ├── common-code/
-│   │   ├── api/commonCodeApi.ts           # API 함수. USE_MOCK 이면 mocks 로 분기
-│   │   ├── model/commonCodeStore.ts       # zustand 스토어 + React 밖 헬퍼(getCodeName ...)
-│   │   ├── model/useCommonCodes.ts        # 컴포넌트용 훅
-│   │   └── ui/CodeSelect.tsx, CodeLabel.tsx
-│   ├── order/model/orderQueries.ts        # orderKeys, orderQueries (queryOptions)
-│   └── customer/model/customerQueries.ts
-├── shared/ui/search-form/useGridSearch.ts # 그리드 조회 훅 (TanStack Query 기반)
+│   │   ├── api/commonCodeApi.js           # API 함수. USE_MOCK 이면 mocks 로 분기
+│   │   ├── model/commonCodeStore.js       # zustand 스토어 + React 밖 헬퍼(getCodeName ...)
+│   │   ├── model/useCommonCodes.js        # 컴포넌트용 훅
+│   │   └── ui/CodeSelect.jsx, CodeLabel.jsx
+│   ├── order/model/orderQueries.js        # orderKeys, orderQueries (queryOptions)
+│   └── customer/model/customerQueries.js
+├── shared/ui/search-form/useGridSearch.js # 그리드 조회 훅 (TanStack Query 기반)
 └── mocks/                                 # 더미 API (지연, 실패 시뮬레이션, 호출 로그)
 ```
 
@@ -65,17 +91,17 @@ src/
 - 미들웨어: `devtools`(개발 모드에서만, Redux DevTools 확장), 필요하면 `persist`.
 
 **TanStack Query**
-- 쿼리 키와 조회 함수는 도메인의 `{d}Queries.ts` 에 `queryOptions` 로 정의하고, 화면은 그걸 가져다 쓴다. 키를 화면에서 직접 만들지 않는다.
-  ```ts
-  export const orderKeys = { all: ['order'] as const, search: (p) => [...orderKeys.all, 'search', p] as const }
+- 쿼리 키와 조회 함수는 도메인의 `{d}Queries.js` 에 `queryOptions` 로 정의하고, 화면은 그걸 가져다 쓴다. 키를 화면에서 직접 만들지 않는다.
+  ```js
+  export const orderKeys = { all: ['order'], search: (p) => [...orderKeys.all, 'search', p] }
   export const orderQueries = { search: (p) => queryOptions({ queryKey: orderKeys.search(p), queryFn: () => orderApi.search(p) }) }
   ```
 - 그리드 조회는 `useGridSearch(orderQueries.search)`. 조회 버튼은 항상 새로 조회, 페이지 왕복은 30초 캐시를 사용한다.
 - 저장/삭제 후 목록 갱신: `queryClient.invalidateQueries({ queryKey: orderKeys.all })`
-- 기본 옵션(`shared/api/queryClient.ts`): `staleTime` 30초, **창 focus 시 재조회 끔**(팝업을 열고 닫을 때마다 재조회되는 것 방지), 4xx 는 재시도 안 함 / 5xx·네트워크 오류만 1회 재시도.
+- 기본 옵션(`shared/api/queryClient.js`): `staleTime` 30초, **창 focus 시 재조회 끔**(팝업을 열고 닫을 때마다 재조회되는 것 방지), 4xx 는 재시도 안 함 / 5xx·네트워크 오류만 1회 재시도.
 
 **공통**
-- API 호출은 `api/{d}Api.ts` 에서만 하고, 컴포넌트에서 `http` 를 직접 부르지 않는다.
+- API 호출은 `api/{d}Api.js` 에서만 하고, 컴포넌트에서 `http` 를 직접 부르지 않는다.
 - 실제 API 가 준비되면 `.env.*` 의 `VITE_USE_MOCK=false` 로 바꾼다.
 
 ### 공통코드 스토어
@@ -86,7 +112,7 @@ src/
 | 중복 요청 제거 | 조회 중인 그룹은 기존 요청을 기다림 |
 | 사용 여부 | `useYn='N'` 은 선택 목록에서 제외, 라벨 표시에는 사용 |
 
-```tsx
+```jsx
 // 컴포넌트
 <CodeSelect group={CODE_GROUP.USER_STATUS} value={v} onChange={setV} placeholder="전체" />
 <CodeLabel group={CODE_GROUP.DEPT} code={user.dept} />
@@ -100,7 +126,7 @@ useCommonCodeStore.getState().loadCodes([CODE_GROUP.DEPT], { force: true })
 useCommonCodeStore.getState().clear()
 ```
 
-공통코드 그룹을 추가하려면 `CODE_GROUP` 에 상수를 추가하고, mock 사용 중이면 `mocks/data/commonCodes.ts` 에 데이터를 추가한다.
+공통코드 그룹을 추가하려면 `CODE_GROUP` 에 상수를 추가하고, mock 사용 중이면 `mocks/data/commonCodes.js` 에 데이터를 추가한다.
 
 ## 검색조건 + Grid (`/samples/order`)
 
@@ -119,10 +145,10 @@ react-hook-form + zod + AG Grid. ERP 처럼 검색 필드가 많고 예외 규�
 ### 화면 하나의 파일 구성 (`pages/order-list/`)
 | 파일 | 역할 | 예외가 생기면 |
 | --- | --- | --- |
-| `model/orderSearchSchema.ts` | 폼 값 타입, 기본값, 검증 규칙 | `superRefine` 에 규칙 추가 (path 로 표시 위치 지정) |
-| `model/orderSearchParams.ts` | 화면 값 → API 파라미터, 서버 필드명 매핑 | 해당 필드 변환 한 줄 수정 |
-| `model/orderColumns.ts` | 그리드 컬럼 (`col.date()`, `col.code()` ...) | 컬럼 추가/수정 |
-| `ui/OrderListPage.tsx` | 검색 영역 배치 + 그리드 | 커스텀 필드는 `SearchItem` 안에 직접 JSX |
+| `model/orderSearchSchema.js` | 폼 값, 기본값, 검증 규칙 | `superRefine` 에 규칙 추가 (path 로 표시 위치 지정) |
+| `model/orderSearchParams.js` | 화면 값 → API 파라미터, 서버 필드명 매핑 | 해당 필드 변환 한 줄 수정 |
+| `model/orderColumns.js` | 그리드 컬럼 (`col.date()`, `col.code()` ...) | 컬럼 추가/수정 |
+| `ui/OrderListPage.jsx` | 검색 영역 배치 + 그리드 | 커스텀 필드는 `SearchItem` 안에 직접 JSX |
 
 ### 원칙
 - **검증과 변환을 분리**: 스키마는 화면 값(`'2026-11-01'`, `'123-45-67890'`, `{code,name}`)만 검증하고, API 형식(`'20261101'`, `'1234567890'`, `custCd`)은 `toParams` 에서 만든다.
@@ -137,7 +163,7 @@ react-hook-form + zod + AG Grid. ERP 처럼 검색 필드가 많고 예외 규�
 | 검증 | `zText`, `zDate`, `zNumber`, `zBizNo`, `zLookup`, `refineDateRange`(필수/순서/최대기간), `refineNumberRange`, `refineRequiredIf`, 메시지 `MSG` |
 | 변환 | `toYmd`, `toText`, `toDigits`, `toCsv`, `toYn`, `toStartOfDay`/`toEndOfDay`, `cleanParams` |
 | 훅 | `useSearchForm`(검증→변환→조회 흐름), `useGridSearch`(TanStack Query 기반 페이징/정렬/캐시) |
-| 그리드 | `AppGrid`(테마, 한글, 서버 정렬, 공통코드 갱신 시 셀 다시 그림), `col.*` 컬럼 타입, `Pagination` |
+| 그리드 | `AppGrid`(테마, 한글, 서버 정렬, 공통코드 갱신 시 셀 다시 그림), `col.*` 컬럼 정의, `Pagination` |
 
 ### 샘플에 들어있는 예외 규칙
 - 주문번호를 입력하면 기간 필수/최대 3개월 규칙 해제, API 에도 기간을 보내지 않음
@@ -177,13 +203,13 @@ handlers[type](payload)     ◀─────────────  sendToOp
 openForResult 결과 / onClose ◀─────────────  closeSelf(result)
 ```
 
-```tsx
+```jsx
 // 부모
 const userPopup = usePopup({
   url: USER_SEARCH_POPUP_URL,
   width: 480,
   height: 600,
-  handlers: { [USER_SEARCH_MSG.ADD]: (u: User) => addUser(u) }, // 팝업이 호출할 콜백
+  handlers: { [USER_SEARCH_MSG.ADD]: (u) => addUser(u) }, // 팝업이 호출할 콜백
 })
 userPopup.open({ keyword, selectedIds })                                        // 화면 데이터 → 팝업
 const user = await userPopup.openForResult({ keyword })                         // 결과 받기 (닫히면 null)
@@ -195,6 +221,6 @@ closeSelf(user)                           // 결과 보내고 닫기
 ```
 
 ### 새 팝업 추가하는 방법
-1. 관련 도메인의 `model/xxxContract.ts` 에 URL, (필요하면) 메시지 type, data 형태 정의 (`domains/user/model/userSearchContract.ts` 참고) 후 도메인 `index.ts` 에서 export
-2. `pages/xxx-popup/ui/XxxPopup.tsx` + `index.ts` 작성 후 `app/router/router.tsx` 의 `/popup` children 에 등록 → `PopupLayout`(메뉴 없음)으로 렌더링
+1. 관련 도메인의 `model/xxxContract.js` 에 URL, (필요하면) 메시지 type, data 형태 정의 (`domains/user/model/userSearchContract.js` 참고) 후 도메인 `index.js` 에서 export
+2. `pages/xxx-popup/ui/XxxPopup.jsx` + `index.js` 작성 후 `app/router/router.jsx` 의 `/popup` children 에 등록 → `PopupLayout`(메뉴 없음)으로 렌더링
 3. 부모에서 `usePopup` 으로 호출 (컴포넌트 밖에서만 `openPopup` / `openPopupForResult`)
