@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { closePopup, isPopupOpen, openPopup, openPopupForResult, updatePopupData } from './popup'
+import { closePopup, isPopupOpen, openPopup, openPopupForResult } from './popup'
 
 /**
  * usePopup 설정 (아래 + openPopup 옵션, data 제외)
@@ -72,11 +72,9 @@ export function usePopup(config) {
     [name, toOptions],
   )
 
-  /** 열려 있는 팝업의 data 갱신 (전체 교체). 보낼 수 없는 값이면 false */
-  const update = useCallback((data) => updatePopupData(name, configRef, data), [name])
   const close = useCallback(() => closePopup(name, configRef), [name])
 
   useEffect(() => () => closePopup(name, configRef), [name])
 
-  return { isOpen, open, openForResult, update, close }
+  return { isOpen, open, openForResult, close }
 }

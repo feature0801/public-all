@@ -10,10 +10,23 @@
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build
+npm run dev        # http://localhost:5173
+npm run build      # 운영 빌드 (.env + .env.prod)
+npm run build:dev  # 개발 서버 배포용 빌드 (.env + .env.dev)
 npm run lint
 ```
+
+### 환경변수
+
+| 파일 | 사용 |
+| --- | --- |
+| `.env` | 공통. 항상 읽음 |
+| `.env.dev` | `npm run dev`, `npm run build:dev` |
+| `.env.prod` | `npm run build` |
+
+- 같은 변수가 있으면 `.env.dev` / `.env.prod` 가 `.env` 를 덮어쓴다. `VITE_` 로 시작하는 값만 화면에서 읽을 수 있다.
+- 파일은 `--mode` 로 고르므로 `npx vite` 처럼 직접 실행하면 `.env` 만 적용된다. 위의 npm 명령을 사용한다.
+- 값은 빌드 결과물에 그대로 들어가므로 비밀번호, 비밀키는 넣지 않는다. env 를 바꾸면 다시 빌드한다.
 
 ## 구조
 
@@ -102,7 +115,7 @@ src/
 
 **공통**
 - API 호출은 `api/{d}Api.js` 에서만 하고, 컴포넌트에서 `http` 를 직접 부르지 않는다.
-- 실제 API 가 준비되면 `.env.*` 의 `VITE_USE_MOCK=false` 로 바꾼다.
+- 실제 API 가 준비되면 `.env.dev` / `.env.prod` 의 `VITE_USE_MOCK=false` 로 바꾼다.
 
 ### 공통코드 스토어
 | 기능 | 설명 |
@@ -176,17 +189,17 @@ react-hook-form + zod + AG Grid. ERP 처럼 검색 필드가 많고 예외 규�
 
 | API | 사용 위치 | 설명 |
 | --- | --- | --- |
-| `usePopup({ url, width, height, position, handlers, onClose, onBlocked })` | 부모 (컴포넌트) | `open(data)` / `openForResult(data)` / `update(data)` / `close()` / `isOpen`. handlers 는 최신 render 의 함수 사용, 언마운트 시 팝업 닫음. **컴포넌트 안에서는 항상 이 훅 사용** |
+| `usePopup({ url, width, height, position, handlers, onClose, onBlocked })` | 부모 (컴포넌트) | `open(data)` / `openForResult(data)` / `close()` / `isOpen`. handlers 는 최신 render 의 함수 사용, 언마운트 시 팝업 닫음. **컴포넌트 안에서는 항상 이 훅 사용** |
 | `openPopup(url, name, options)` | 부모 (컴포넌트 밖) | 훅 없이 오픈. 차단 시 `onBlocked`(기본 alert) 후 `null`, 보낼 수 없는 data 면 `PopupDataError` throw |
 | `openPopupForResult(url, name, options)` | 부모 (컴포넌트 밖) | 팝업이 `closeSelf(result)` 로 보낸 값으로 resolve, 그냥 닫히거나 차단되면 `null` |
 | `openExternal(url, options)` | 부모 | 외부 사이트 열기. 보안을 위해 `noopener` 로 열며 통신, 닫힘/차단 감지 불가. `usePopup` / `openPopup` 에 외부 URL 을 주면 에러 |
 | `closeAllPopups()` | 부모 | 이 창에서 연 팝업 모두 닫기 (로그아웃 등) |
-| `usePopupData()` | 팝업 | 부모가 넘긴 data 수신 (부모가 update 하면 갱신) |
+| `usePopupData()` | 팝업 | 부모가 열 때 넘긴 data 수신 |
 | `sendToOpener(type, payload)` | 팝업 | 부모의 `handlers[type]` 실행 |
 | `closeSelf(result?)` | 팝업 | 결과 전송 후 닫기. 인자 없으면 그냥 닫기 |
 
 - `position`: `'center'`(부모 창 기준, 기본) / `'screen-center'`(모니터 기준) / `{ left, top }`. 모니터 밖으로 나가지 않게 보정
-- data 는 연 시점에 **복사**되어 전달된다 → 부모/팝업 데이터는 서로 독립. 반영은 `update()`(부모→팝업), `handlers`(팝업→부모)로만
+- data 는 연 시점에 **복사**되어 전달된다 → 부모/팝업 데이터는 서로 독립. 팝업의 변경은 `handlers` / `closeSelf` 로만 부모에 반영되고, 연 뒤 바뀐 부모 값은 다시 열 때 반영된다
 - 함수, AG Grid RowNode 등은 보낼 수 없다 → 그리드는 `getSelectedRows()` 를 넘긴다
 - 같은 name 으로 다시 열면 이전 팝업은 닫힌 것으로 처리(`onClose`)하고 같은 창에 새로 로드한다
 - 부모가 새로고침/이동되면 열려 있던 팝업도 닫힌다
@@ -203,7 +216,6 @@ react-hook-form + zod + AG Grid. ERP 처럼 검색 필드가 많고 예외 규�
 open(data) / openPopup({ data, handlers }) ─▶ (로드)
           ◀── READY ──────────────────────  usePopupData()
           ── INIT(data 복사본) ────────────▶  data 수신
-update(data)                ── INIT ──────▶  data 갱신
 handlers[type](payload)     ◀─────────────  sendToOpener(type, payload)
 openForResult 결과 / onClose ◀─────────────  closeSelf(result)
 ```

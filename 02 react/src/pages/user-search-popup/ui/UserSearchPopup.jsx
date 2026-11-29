@@ -15,7 +15,7 @@ const MOCK_USERS = [
  * 사용자 검색 팝업
  * - 부모가 넘긴 data(userSearchContract 참고: 검색어, 선택된 id, 모드)로 초기화
  * - 단일 모드 : 선택 → closeSelf(user) 로 결과 전달 후 닫힘
- * - 다중 모드 : sendToOpener(ADD) 로 부모 콜백 호출. 부모가 update 로 보내주는 selectedIds 로
+ * - 다중 모드 : sendToOpener(ADD) 로 부모 콜백 호출. 열 때 받은 selectedIds + 여기서 추가한 id 로
  *               이미 추가된 사용자 / 최대 인원 도달 시 버튼을 비활성화한다
  */
 export function UserSearchPopup() {
@@ -25,7 +25,9 @@ export function UserSearchPopup() {
   const keyword = keywordInput ?? data?.keyword ?? ''
 
   const isMulti = !!data?.multi
-  const selectedIds = data?.selectedIds ?? []
+  // 이 팝업에서 추가한 사용자 id (다중 모드)
+  const [addedIds, setAddedIds] = useState([])
+  const selectedIds = [...(data?.selectedIds ?? []), ...addedIds]
   const isFull = isMulti && data?.max != null && selectedIds.length >= data.max
 
   const users = useMemo(
@@ -34,8 +36,9 @@ export function UserSearchPopup() {
   )
 
   const handleSelect = (user) => {
-    if (isMulti) sendToOpener(USER_SEARCH_MSG.ADD, user) // 부모의 handlers['add-user'] 실행
-    else closeSelf(user)
+    if (!isMulti) return closeSelf(user)
+    // 부모의 handlers['add-user'] 실행. 부모가 없으면 false
+    if (sendToOpener(USER_SEARCH_MSG.ADD, user)) setAddedIds((prev) => [...prev, user.id])
   }
 
   return (

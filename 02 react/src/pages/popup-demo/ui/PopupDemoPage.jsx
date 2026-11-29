@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { USER_SEARCH_MSG, USER_SEARCH_POPUP_URL } from '@/domains/user'
 import { closeAllPopups, openExternal, usePopup } from '@/shared/lib/popup'
 
@@ -37,7 +37,7 @@ export function PopupDemoPage() {
     }
   }
 
-  /* 2) 팝업 → 부모 콜백 + 부모 → 팝업 data 갱신 ------------------------- */
+  /* 2) 팝업을 연 채로 부모 콜백 호출 ------------------------------------- */
   // 팝업이 sendToOpener('add-user', user) 로 호출하면 실행된다.
   // 팝업이 연달아 보내면 다시 렌더링되기 전에 또 실행될 수 있으므로 setMulti(prev => ...) 로 누적한다.
   const handleAddUser = (user) => {
@@ -55,26 +55,10 @@ export function PopupDemoPage() {
     onClose: () => addLog('다중 선택 팝업 닫힘 (onClose)'),
   })
 
-  // 팝업을 연 시점의 검색어 (update 는 data 전체를 바꾸므로, 부모 입력 중에 팝업 검색어가 바뀌지 않도록 보관)
-  const multiKeywordRef = useRef('')
-  const buildMultiData = (users) => ({
-    multi: true,
-    max: MAX_MULTI,
-    keyword: multiKeywordRef.current,
-    selectedIds: users.map((u) => u.id),
-  })
-
   const handleOpenMulti = () => {
-    multiKeywordRef.current = keyword
-    multiPopup.open(buildMultiData(multi))
+    multiPopup.open({ multi: true, max: MAX_MULTI, keyword, selectedIds: multi.map((u) => u.id) })
     addLog('다중 선택 팝업 오픈')
   }
-
-  // 부모 화면의 목록이 바뀌면 열려 있는 팝업 data 도 갱신 → 팝업의 "선택됨" 표시가 동기화됨
-  const { update: updateMulti } = multiPopup
-  useEffect(() => {
-    updateMulti(buildMultiData(multi)) // buildMultiData 는 ref 만 읽으므로 의존성 불필요
-  }, [multi, updateMulti])
 
   const handleRemove = (id) => setMulti((prev) => prev.filter((u) => u.id !== id))
 
@@ -124,12 +108,12 @@ export function PopupDemoPage() {
       </div>
 
       <div className="card">
-        <h2>2. 팝업 → 부모 콜백, 부모 → 팝업 data 갱신</h2>
+        <h2>2. 팝업을 연 채로 부모 콜백 호출</h2>
         <p className="desc">
           <code>usePopup({'{ url, handlers, onClose }'})</code> + <code>popup.open(data)</code> — 팝업이{' '}
           <code>sendToOpener('add-user', user)</code> 를 호출하면 부모의 콜백이 실행됩니다. 연달아 보낼 수
-          있으므로 state 는 <code>setState(prev =&gt; ...)</code> 로 누적합니다. 부모 목록이 바뀌면 <code>popup.update(data)</code>로 팝업도 동기화되어 이미
-          추가된 사용자와 {MAX_MULTI}명 초과는 팝업에서 비활성화됩니다.
+          있으므로 state 는 <code>setState(prev =&gt; ...)</code> 로 누적합니다. 이미 추가된
+          사용자와 {MAX_MULTI}명 초과는 팝업에서 비활성화됩니다. 팝업을 연 뒤 부모에서 지운 것은 다시 열 때 반영됩니다.
         </p>
         <div className="btn-row">
           <button onClick={handleOpenMulti}>다중 선택 팝업 열기</button>

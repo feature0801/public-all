@@ -9,7 +9,7 @@
  * - openExternal(url, options) : 외부 사이트 열기. 통신/닫힘 감지 불가
  *
  * [팝업]
- * - usePopupData()                 : 부모가 넘긴 data (부모가 update 하면 갱신)
+ * - usePopupData()                 : 부모가 열 때 넘긴 data
  * - sendToOpener(type, payload)    : 부모의 handlers[type] 실행 (팝업은 열린 채로)
  * - closeSelf(result?)             : 결과를 보내고 닫기. 인자 없이 호출하면 그냥 닫기(부모는 null 을 받음)
  *
@@ -158,13 +158,13 @@ export function openPopup(url, name, options = {}) {
   // 같은 name 이면 같은 창에 새 URL 이 로드되므로 이전 팝업은 닫힌 것으로 처리
   sessions.get(name)?.end()
 
-  const session = { win, data, owner, end: () => {} }
+  const session = { win, owner, end: () => {} }
 
   const onMessage = (event) => {
     if (!isPopupMessage(event, win)) return
     const { type, payload } = event.data
-    // 팝업이 로드(또는 새로고침)될 때마다 READY → 현재 data 로 응답
-    if (type === READY) post(win, INIT, session.data)
+    // 팝업이 로드(또는 새로고침)될 때마다 READY → data 로 응답
+    if (type === READY) post(win, INIT, data)
     else handlers[type]?.(payload)
   }
   window.addEventListener('message', onMessage)
@@ -233,24 +233,11 @@ export function closeAllPopups() {
 // 부모가 새로고침/이동되면 결과를 받을 곳이 없으므로 팝업도 닫는다
 window.addEventListener('pagehide', closeAllPopups)
 
-/* ---------- 아래 3개는 usePopup 전용. 같은 name 이라도 자기(owner)가 연 팝업만 다룬다 ---------- */
+/* ---------- 아래는 usePopup 전용. 같은 name 이라도 자기(owner)가 연 팝업만 다룬다 ---------- */
 
 function findSession(name, owner) {
   const session = sessions.get(name)
   return session?.owner === owner ? session : undefined
-}
-
-/** 열려 있는 팝업의 data 를 바꾼다. 보낼 수 없는 값이면 로그만 남기고 false (useEffect 에서 불러도 화면이 죽지 않게) */
-export function updatePopupData(name, owner, data) {
-  const session = findSession(name, owner)
-  if (!session) return false
-  try {
-    session.data = snapshot(data)
-    return post(session.win, INIT, session.data)
-  } catch (e) {
-    console.error('[popup] update 오류', e)
-    return false
-  }
 }
 
 export function isPopupOpen(name, owner) {

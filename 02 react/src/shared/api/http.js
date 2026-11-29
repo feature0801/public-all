@@ -6,7 +6,7 @@
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
-/** mock 사용 여부 (.env 의 VITE_USE_MOCK) */
+/** mock 사용 여부 (.env.dev / .env.prod 의 VITE_USE_MOCK) */
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
 export class ApiError extends Error {
