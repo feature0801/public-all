@@ -21,9 +21,9 @@ export function useFieldError(...names) {
  */
 export function useOptions(codeGroup, options) {
   const { useCodeOptions } = getCodeSource()
-  const { options: codeOptions, loading } = useCodeOptions(codeGroup ?? '')
-  if (options) return { options, loading: false }
-  return { options: codeOptions, loading }
+  const { options: codeOptions, loading, error, reload } = useCodeOptions(codeGroup ?? '')
+  if (options) return { options, loading: false, error: false, reload }
+  return { options: codeOptions, loading, error, reload }
 }
 
 /* ---------- Lookup ---------- */

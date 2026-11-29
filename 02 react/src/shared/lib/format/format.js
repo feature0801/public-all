@@ -20,14 +20,6 @@ export function parseNumber(v) {
   return Number.isNaN(n) ? null : n
 }
 
-/** 사업자등록번호 형식 (1234567890 → 123-45-67890), 입력 중인 값도 처리 */
-export function formatBizNo(v) {
-  const d = digitsOnly(v).slice(0, 10)
-  if (d.length <= 3) return d
-  if (d.length <= 5) return `${d.slice(0, 3)}-${d.slice(3)}`
-  return `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}`
-}
-
 /** 'YYYYMMDD' / 'YYYY-MM-DD' / Date → 'YYYY-MM-DD' */
 export function formatDate(v, format = 'YYYY-MM-DD') {
   if (!v) return ''

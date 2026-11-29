@@ -9,9 +9,9 @@
  * - 늦게 도착한 이전 응답은 쿼리 키가 달라서 자동으로 무시된다
  *
  * @example
- * const grid = useGridSearch(orderQueries.search, { pageSize: 20 })
+ * const grid = useGridSearch(itemQueries.search, { pageSize: 20 })
  */
-import { keepPreviousData, skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CancelledError, keepPreviousData, skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 /**
@@ -52,7 +52,11 @@ export function useGridSearch(query, options = {}) {
     const req = toRequest(params, { ...paging, page: 1 })
     setRequest(req)
     // staleTime: 0 → 같은 조건으로 다시 눌러도 새로 조회. useQuery 와 같은 키라 요청은 1번만 나간다
-    await queryClient.fetchQuery({ ...query(req), staleTime: 0 })
+    try {
+      await queryClient.fetchQuery({ ...query(req), staleTime: 0 })
+    } catch (e) {
+      if (!(e instanceof CancelledError)) throw e // 조회 중 화면 이동/조건 변경으로 취소된 것은 오류가 아니다
+    }
   }
 
   /** 이전 검색조건으로 페이지/정렬/사이즈만 바꿔 재조회 */

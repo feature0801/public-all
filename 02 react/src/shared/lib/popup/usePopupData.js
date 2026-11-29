@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
 import { subscribeOpenerData } from './popup'
 
-/**
- * (팝업 쪽) 부모가 열 때 넘긴 data 를 받는다.
- * - received : 부모로부터 data 를 받았는지 (부모 없이 직접 열린 경우 계속 false)
- *
- * @example
- * const { data, received } = usePopupData()
- */
+/** (팝업) 부모가 넘긴 data. received 는 data 를 받았는지 (부모 없이 직접 열면 계속 false) */
 export function usePopupData() {
   const [state, setState] = useState({ data: undefined, received: false })
   useEffect(() => subscribeOpenerData((data) => setState({ data, received: true })), [])

@@ -55,6 +55,7 @@ export const useCommonCodeStore = create(
               'commonCode/loadCodes/success',
             )
           } catch (e) {
+            console.error('[common-code] 조회 실패', groups, e)
             set(
               (s) => ({
                 status: { ...s.status, ...Object.fromEntries(groups.map((g) => [g, 'error'])) },

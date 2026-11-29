@@ -3,13 +3,12 @@
  *
  * 조회 흐름
  *   [조회 클릭/Enter]
- *     → ① zod 스키마 검증 (실패 시 첫 번째 오류 필드로 focus + onInvalid)
+ *     → ① validate(values) 로 검증 (실패 시 첫 번째 오류 필드로 focus + onInvalid)
  *     → ② toParams(values) 로 API 파라미터 변환
  *     → ③ beforeSearch(values, params)  ← 예외 처리 지점 (확인창, 조건 보정, 취소 등)
  *     → ④ onSearch(params, values)       ← 실제 조회
  *     → ⑤ 서버 검증 오류(ApiError.data.fieldErrors)면 해당 필드에 오류 표시
  */
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '@/shared/api'
@@ -22,9 +21,9 @@ import { ApiError } from '@/shared/api'
 
 /**
  * useSearchForm 옵션
- * - schema
+ * - validate : 화면 값 → { 필드명: 오류 메시지 }. 메시지가 없는(undefined) 필드는 정상 (validators.js 참고)
  * - defaultValues
- * - toParams : 검증된 값 → API 파라미터
+ * - toParams : 화면 값 → API 파라미터
  * - onSearch : 실제 조회
  * - beforeSearch : 조회 직전 훅. false 를 반환하면 조회 취소. 예: 기간이 길면 confirm, 특정 조건 조합 경고
  * - onInvalid : 검증 실패 시 (기본: 첫 번째 오류 메시지를 alert)
@@ -58,9 +57,27 @@ const defaultOnInvalid = (_, message) => {
   if (message) alert(message)
 }
 
+/** validate 결과 { 필드명: 메시지 } → 폼 라이브러리 형식. 메시지가 없는 필드는 제외 */
+function toFormErrors(messages) {
+  return Object.fromEntries(
+    Object.entries(messages)
+      .filter(([, message]) => message)
+      .map(([name, message]) => [name, { type: 'validate', message }]),
+  )
+}
+
 export function useSearchForm(options) {
+  // 최신 옵션을 ref 로 (콜백이 매 렌더 바뀌어도 submit 이 안정적이도록)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
   const form = useForm({
-    resolver: zodResolver(options.schema),
+    resolver: (values) => {
+      const errors = toFormErrors(optionsRef.current.validate?.(values) ?? {})
+      return Object.keys(errors).length > 0 ? { values: {}, errors } : { values, errors: {} }
+    },
     defaultValues: options.defaultValues,
     mode: 'onSubmit', // 처음엔 조회 시점에만 검사
     reValidateMode: 'onChange', // 오류가 난 뒤에는 입력할 때마다 다시 검사
@@ -69,12 +86,6 @@ export function useSearchForm(options) {
 
   const [lastParams, setLastParams] = useState(null)
   const [searching, setSearching] = useState(false)
-
-  // 최신 옵션을 ref 로 (콜백이 매 렌더 바뀌어도 submit 이 안정적이도록)
-  const optionsRef = useRef(options)
-  useEffect(() => {
-    optionsRef.current = options
-  })
 
   const applyServerErrors = useCallback(
     (error) => {

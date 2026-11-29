@@ -1,10 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
 
 const menus = [
-  { to: '/', label: '홈' },
-  { to: '/samples/popup', label: 'Window Popup' },
-  { to: '/samples/common-code', label: '공통코드 (zustand)' },
-  { to: '/samples/order', label: '주문 조회 (검색+Grid)' },
+  { to: '/samples/item', label: '재고 조회 (표준 화면)' },
+  { to: '/samples/popup-guide', label: '팝업 사용법' },
 ]
 
 export function MainLayout() {

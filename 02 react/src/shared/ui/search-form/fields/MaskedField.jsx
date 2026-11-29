@@ -5,11 +5,11 @@ import { useFieldError } from './fieldUtils'
 /**
  * MaskedField props
  * - name
- * - format : 입력값 → 화면 표시 형식 (예: formatBizNo, 전화번호, 법인번호)
+ * - format : 입력값 → 화면 표시 형식 (예: 전화번호, 카드번호)
  */
 
 /**
- * 형식이 있는 입력 (사업자번호, 전화번호 등)
+ * 형식이 있는 입력 (전화번호, 카드번호 등)
  * 폼 값은 "형식이 적용된 문자열" 로 저장하고, API 로 보낼 때 toDigits 로 숫자만 추출한다.
  */
 export function MaskedField({ name, format, className, ...rest }) {

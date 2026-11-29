@@ -23,14 +23,12 @@ export const COMMON_CODE_TABLE = [
   code('GENDER', 'M', '남성', 1),
   code('GENDER', 'F', '여성', 2),
 
-  code('ORDER_STATUS', 'ORDERED', '주문완료', 1),
-  code('ORDER_STATUS', 'PAID', '결제완료', 2),
-  code('ORDER_STATUS', 'SHIPPING', '배송중', 3),
-  code('ORDER_STATUS', 'DELIVERED', '배송완료', 4),
-  code('ORDER_STATUS', 'CANCELED', '취소', 5),
+  code('ITEM_TYPE', 'RAW', '원자재', 1),
+  code('ITEM_TYPE', 'PRODUCT', '완제품', 2),
+  code('ITEM_TYPE', 'GOODS', '상품', 3),
+  code('ITEM_TYPE', 'SERVICE', '용역', 4),
 
-  code('PAY_METHOD', 'CARD', '카드', 1),
-  code('PAY_METHOD', 'BANK', '계좌이체', 2),
-  code('PAY_METHOD', 'CASH', '현금', 3),
-  code('PAY_METHOD', 'POINT', '포인트', 4, 'N'),
+  code('ITEM_UNIT', 'EA', '개', 1),
+  code('ITEM_UNIT', 'BOX', '박스', 2),
+  code('ITEM_UNIT', 'KG', 'kg', 3),
 ]

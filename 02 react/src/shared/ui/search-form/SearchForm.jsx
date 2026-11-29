@@ -50,7 +50,7 @@ export function SearchForm({ form, onSubmit, onReset, children, detail, detailOp
 /**
  * SearchItem props
  * - label
- * - required : 필수 표시(*) — 실제 필수 검사는 스키마에서
+ * - required : 필수 표시(*) — 실제 필수 검사는 검증 규칙에서
  * - span : 차지할 칸 수 (1~4)
  * - htmlFor : label 클릭 시 포커스할 input id (보통 필드 name)
  * - hint : 라벨 옆 도움말

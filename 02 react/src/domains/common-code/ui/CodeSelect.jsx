@@ -11,7 +11,7 @@ import { useCommonCodes } from '../model/useCommonCodes'
 
 /** 공통코드 select */
 export function CodeSelect({ group, value, onChange, placeholder, includeUnused, disabled, ...rest }) {
-  const { codes, loading } = useCommonCodes(group, { includeUnused })
+  const { codes, loading, error } = useCommonCodes(group, { includeUnused })
 
   return (
     <select
@@ -22,6 +22,11 @@ export function CodeSelect({ group, value, onChange, placeholder, includeUnused,
       {...rest}
     >
       {placeholder !== undefined && <option value="">{loading ? '불러오는 중...' : placeholder}</option>}
+      {error && codes.length === 0 && (
+        <option value="" disabled>
+          목록을 불러오지 못했습니다.
+        </option>
+      )}
       {codes.map((c) => (
         <option key={c.code} value={c.code}>
           {c.name}

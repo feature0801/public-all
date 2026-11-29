@@ -38,7 +38,10 @@ export function useCommonCodes(groupCode, options = {}) {
     [all],
   )
 
-  return { codes, loading: status === 'loading', error: status === 'error', status, getName }
+  /** 다시 조회 (조회 실패 시) */
+  const reload = useCallback(() => loadCodes([groupCode], { force: true }), [groupCode, loadCodes])
+
+  return { codes, loading: status === 'loading', error: status === 'error', status, getName, reload }
 }
 
 /**

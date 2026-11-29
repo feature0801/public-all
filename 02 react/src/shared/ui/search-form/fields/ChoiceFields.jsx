@@ -4,6 +4,7 @@
  */
 import { Controller, useFormContext } from 'react-hook-form'
 import { FieldError } from './FieldError'
+import { OptionsError } from './OptionsError'
 import { useFieldError, useOptions } from './fieldUtils'
 
 /* ------------------------------------------------------------------ */
@@ -16,7 +17,7 @@ import { useFieldError, useOptions } from './fieldUtils'
 export function SelectField({ name, codeGroup, options, placeholder, disabled }) {
   const { register } = useFormContext()
   const error = useFieldError(name)
-  const { options: items, loading } = useOptions(codeGroup, options)
+  const { options: items, loading, error: loadError, reload } = useOptions(codeGroup, options)
 
   return (
     <div className="field">
@@ -28,6 +29,7 @@ export function SelectField({ name, codeGroup, options, placeholder, disabled })
           </option>
         ))}
       </select>
+      {loadError && <OptionsError onReload={reload} />}
       <FieldError message={error} />
     </div>
   )
@@ -43,7 +45,7 @@ export function SelectField({ name, codeGroup, options, placeholder, disabled })
 export function RadioField({ name, codeGroup, options, allLabel, disabled }) {
   const { register } = useFormContext()
   const error = useFieldError(name)
-  const { options: items } = useOptions(codeGroup, options)
+  const { options: items, error: loadError, reload } = useOptions(codeGroup, options)
   const all = allLabel !== undefined ? [{ value: '', label: allLabel }, ...items] : items
 
   return (
@@ -56,6 +58,7 @@ export function RadioField({ name, codeGroup, options, allLabel, disabled }) {
           </label>
         ))}
       </div>
+      {loadError && <OptionsError onReload={reload} />}
       <FieldError message={error} />
     </div>
   )
@@ -72,7 +75,7 @@ export function RadioField({ name, codeGroup, options, allLabel, disabled }) {
 export function CheckboxGroupField({ name, codeGroup, options, showAll, disabled }) {
   const { control } = useFormContext()
   const error = useFieldError(name)
-  const { options: items } = useOptions(codeGroup, options)
+  const { options: items, error: loadError, reload } = useOptions(codeGroup, options)
 
   return (
     <div className="field">
@@ -114,6 +117,7 @@ export function CheckboxGroupField({ name, codeGroup, options, showAll, disabled
           )
         }}
       />
+      {loadError && <OptionsError onReload={reload} />}
       <FieldError message={error} />
     </div>
   )

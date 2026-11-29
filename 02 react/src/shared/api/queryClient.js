@@ -18,7 +18,10 @@ export const queryClient = new QueryClient({
       // 팝업을 열고 닫을 때마다 부모 창 focus 가 바뀌므로, focus 시 자동 재조회는 끈다
       refetchOnWindowFocus: false,
       // 4xx(검증 오류 등)는 재시도해도 같으므로 바로 실패, 네트워크/5xx 만 1회 재시도
-      retry: (failureCount, error) => !(error instanceof ApiError && error.status < 500) && failureCount < 1,
+      retry: (failureCount, error) => {
+        const isClientError = error instanceof ApiError && error.status >= 400 && error.status < 500
+        return !isClientError && failureCount < 1
+      },
     },
   },
 })

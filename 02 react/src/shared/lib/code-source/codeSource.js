@@ -10,7 +10,7 @@
 /**
  * 등록할 source 가 가져야 하는 함수
  * - getName : 코드 → 표시명. 없으면 fallback (기본: 코드 값 그대로)
- * - useCodeOptions : (React hook) 그룹의 선택 옵션 목록. groupCode 가 '' 이면 조회하지 않는다. hook 이므로 컴포넌트/hook 안에서만 호출한다.
+ * - useCodeOptions : (React hook) 그룹의 선택 옵션 목록 { options, loading, error, reload }. groupCode 가 '' 이면 조회하지 않는다. hook 이므로 컴포넌트/hook 안에서만 호출한다.
  * - subscribe : 코드 데이터가 바뀌면 listener 호출. 해제 함수 반환
  */
 
@@ -19,7 +19,7 @@ const EMPTY_OPTIONS = []
 /** 등록 전 기본 구현: 코드를 그대로 표시, 옵션 없음 */
 const noopSource = {
   getName: (_groupCode, code, fallback) => (code == null || code === '' ? (fallback ?? '') : (fallback ?? code)),
-  useCodeOptions: () => ({ options: EMPTY_OPTIONS, loading: false }),
+  useCodeOptions: () => ({ options: EMPTY_OPTIONS, loading: false, error: false, reload: () => {} }),
   subscribe: () => () => {},
 }
 
