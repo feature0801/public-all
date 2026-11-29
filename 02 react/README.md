@@ -176,9 +176,10 @@ react-hook-form + zod + AG Grid. ERP 처럼 검색 필드가 많고 예외 규�
 
 | API | 사용 위치 | 설명 |
 | --- | --- | --- |
-| `usePopup({ url, width, height, position, handlers, onClose, onBlocked })` | 부모 (컴포넌트) | `open(data)` / `openForResult(data)` / `update(data)` / `close()` / `isOpen`. handlers 는 항상 최신 state 사용, 언마운트 시 팝업 닫음. **컴포넌트 안에서는 항상 이 훅 사용** |
+| `usePopup({ url, width, height, position, handlers, onClose, onBlocked })` | 부모 (컴포넌트) | `open(data)` / `openForResult(data)` / `update(data)` / `close()` / `isOpen`. handlers 는 최신 render 의 함수 사용, 언마운트 시 팝업 닫음. **컴포넌트 안에서는 항상 이 훅 사용** |
 | `openPopup(url, name, options)` | 부모 (컴포넌트 밖) | 훅 없이 오픈. 차단 시 `onBlocked`(기본 alert) 후 `null`, 보낼 수 없는 data 면 `PopupDataError` throw |
 | `openPopupForResult(url, name, options)` | 부모 (컴포넌트 밖) | 팝업이 `closeSelf(result)` 로 보낸 값으로 resolve, 그냥 닫히거나 차단되면 `null` |
+| `openExternal(url, options)` | 부모 | 외부 사이트 열기. 보안을 위해 `noopener` 로 열며 통신, 닫힘/차단 감지 불가. `usePopup` / `openPopup` 에 외부 URL 을 주면 에러 |
 | `closeAllPopups()` | 부모 | 이 창에서 연 팝업 모두 닫기 (로그아웃 등) |
 | `usePopupData()` | 팝업 | 부모가 넘긴 data 수신 (부모가 update 하면 갱신) |
 | `sendToOpener(type, payload)` | 팝업 | 부모의 `handlers[type]` 실행 |
@@ -188,6 +189,10 @@ react-hook-form + zod + AG Grid. ERP 처럼 검색 필드가 많고 예외 규�
 - data 는 연 시점에 **복사**되어 전달된다 → 부모/팝업 데이터는 서로 독립. 반영은 `update()`(부모→팝업), `handlers`(팝업→부모)로만
 - 함수, AG Grid RowNode 등은 보낼 수 없다 → 그리드는 `getSelectedRows()` 를 넘긴다
 - 같은 name 으로 다시 열면 이전 팝업은 닫힌 것으로 처리(`onClose`)하고 같은 창에 새로 로드한다
+- 부모가 새로고침/이동되면 열려 있던 팝업도 닫힌다
+- dayjs 같은 클래스 인스턴스는 에러 없이 메서드만 사라진 채 전달된다 → 날짜는 문자열로 넘긴다
+- handlers 에서 state 를 누적할 때는 `setState(prev => ...)` 로 (팝업이 연달아 보내면 앞의 값이 사라질 수 있음)
+- `onClick={closeSelf}` 처럼 쓰지 않는다 (클릭 이벤트가 결과로 넘어감) → `onClick={() => closeSelf()}`. `open` / `openForResult` 도 같다
 - 팝업이 차단되면 라이브러리가 alert 를 띄운다 → 호출하는 쪽에서 try/catch 불필요 (`onBlocked` 로 변경 가능)
 - `open()` 은 클릭 핸들러 안에서 바로 호출 (`await` 뒤나 `useEffect` 안이면 브라우저가 차단)
 

@@ -6,6 +6,7 @@
  * - openPopup(url, name, { width, height, position, data, handlers, onClose, onBlocked })
  * - openPopupForResult(url, name, options) : 팝업이 closeSelf(result) 로 보낸 값을 Promise 로 (그냥 닫히면 null)
  * - closeAllPopups()
+ * - openExternal(url, options) : 외부 사이트 열기. 통신/닫힘 감지 불가
  *
  * [팝업]
  * - usePopupData()                 : 부모가 넘긴 data (부모가 update 하면 갱신)
@@ -15,6 +16,7 @@
  * - 데이터는 postMessage(structured clone)로 "복사"되어 전달된다 → 부모와 팝업의 데이터는 서로 독립.
  * - 함수는 보낼 수 없으므로, 콜백은 부모에 등록하고 팝업이 이름(type)으로 호출한다.
  * - 같은 name 으로 다시 열면 이전 팝업은 닫힌 것으로 처리(onClose)하고 같은 창에 새로 로드한다.
+ * - 부모가 새로고침/이동되면 열려 있던 팝업도 닫힌다 (결과를 받을 곳이 없어지므로).
  * - 팝업이 차단되면 기본으로 alert 를 띄운다 (onBlocked 로 변경 가능).
  */
 
@@ -25,6 +27,9 @@ const READY = '__popup_ready__'
 const INIT = '__popup_init__'
 /** 팝업 → 부모 : closeSelf(result) 의 결과 */
 const RESULT = '__popup_result__'
+
+/** 창 이름 앞에 붙는 값. 부모와 팝업이 같은 name 을 써도 서로 다른 창이 되게 한다 (팝업 안에서 팝업을 열 때) */
+const WINDOW_ID = Math.random().toString(36).slice(2)
 
 const BLOCKED_MESSAGE = '팝업이 차단되었습니다. 브라우저의 팝업 차단 설정을 확인해주세요.'
 
@@ -40,13 +45,16 @@ const BLOCKED_MESSAGE = '팝업이 차단되었습니다. 브라우저의 팝업
  * - width : 기본 600
  * - height : 기본 500
  * - position : 기본 'center'
- * - data : 팝업에 넘길 데이터. 연 시점에 복사된다 (함수, AG Grid RowNode 등은 불가)
+ * - data : 팝업에 넘길 데이터. 연 시점에 복사된다 (함수, AG Grid RowNode 등은 불가. dayjs 는 문자열로 바꿔서)
  * - handlers : 팝업이 sendToOpener(type, payload) 로 호출할 콜백. key 가 type
  * - onClose : 팝업이 닫혔을 때 (사용자가 닫음 / closePopup / 같은 name 으로 다시 열림)
  * - onBlocked : 팝업이 차단되었을 때. 기본은 alert
  */
 
-/** 팝업에 보낼 수 없는 값(함수, 클래스 인스턴스, Proxy 등)이 있을 때. 개발자 실수이므로 그대로 throw */
+/**
+ * 팝업에 보낼 수 없는 값(함수, Proxy, 이벤트 객체 등)이 있을 때.
+ * 클래스 인스턴스(dayjs 등)는 에러 없이 메서드만 사라진 채 전달되므로 주의 → 날짜는 문자열로 넘긴다.
+ */
 export class PopupDataError extends Error {
   constructor(cause) {
     super(
@@ -130,14 +138,17 @@ function buildFeatures({ width = 600, height = 500, position = 'center' }) {
 const sessions = new Map()
 
 /**
- * 팝업을 연다. 차단되면 onBlocked(기본 alert) 호출 후 null 반환.
+ * 같은 사이트의 화면을 팝업으로 연다 (외부 사이트는 openExternal). 차단되면 onBlocked(기본 alert) 호출 후 null 반환.
  * @throws PopupDataError data 에 보낼 수 없는 값이 있는 경우 (창을 열기 전에 검사)
  */
 export function openPopup(url, name, options = {}) {
-  const { handlers = {}, onClose, onBlocked = () => alert(BLOCKED_MESSAGE) } = options
+  if (new URL(url, window.location.href).origin !== window.location.origin) {
+    throw new Error(`외부 URL 은 openExternal 로 열어주세요. (${url})`)
+  }
+  const { handlers = {}, owner, onClose, onBlocked = () => alert(BLOCKED_MESSAGE) } = options
   const data = snapshot(options.data)
 
-  const win = window.open(url, name, buildFeatures(options))
+  const win = window.open(url, `${WINDOW_ID}_${name}`, buildFeatures(options))
   // 차단 시 null 이거나, 일부 브라우저는 closed=true 인 창을 돌려준다
   if (!win || win.closed) {
     onBlocked()
@@ -147,7 +158,7 @@ export function openPopup(url, name, options = {}) {
   // 같은 name 이면 같은 창에 새 URL 이 로드되므로 이전 팝업은 닫힌 것으로 처리
   sessions.get(name)?.end()
 
-  const session = { win, data, end: () => {} }
+  const session = { win, data, owner, end: () => {} }
 
   const onMessage = (event) => {
     if (!isPopupMessage(event, win)) return
@@ -168,7 +179,11 @@ export function openPopup(url, name, options = {}) {
     sessions.delete(name)
     window.removeEventListener('message', onMessage)
     window.clearInterval(timer)
-    onClose?.()
+    try {
+      onClose?.()
+    } catch (e) {
+      console.error('[popup] onClose 오류', e) // 여기서 멈추면 다른 팝업 처리까지 막히므로 로그만 남긴다
+    }
   }
 
   sessions.set(name, session)
@@ -189,38 +204,63 @@ export function openPopupForResult(url, name, options = {}) {
       ...options,
       handlers: { ...options.handlers, [RESULT]: (payload) => resolve(payload ?? null) },
       onClose: () => {
-        options.onClose?.()
         resolve(null)
+        options.onClose?.()
       },
     })
     if (!win) resolve(null)
   })
 }
 
-/** (usePopup 용) 열려 있는 팝업의 data 를 바꾼다 */
-export function updatePopupData(name, data) {
-  const session = sessions.get(name)
-  if (!session) return false
-  session.data = snapshot(data)
-  return post(session.win, INIT, session.data)
+/**
+ * 외부 사이트를 새 창으로 연다.
+ * noopener 로 열어 외부 사이트가 우리 화면을 조작할 수 없다. 대신 통신, 닫힘/차단 감지는 불가.
+ */
+export function openExternal(url, options = {}) {
+  window.open(url, '_blank', `${buildFeatures(options)},noopener`)
 }
 
-/** (usePopup 용) */
-export function isPopupOpen(name) {
-  return sessions.has(name)
-}
-
-/** (usePopup 용) name 으로 연 팝업을 닫는다 (onClose 호출됨) */
-export function closePopup(name) {
-  const session = sessions.get(name)
-  if (!session) return
+function closeSession(session) {
   session.win.close()
   session.end()
 }
 
 /** 이 창에서 연 모든 팝업을 닫는다 (예: 로그아웃) */
 export function closeAllPopups() {
-  ;[...sessions.keys()].forEach(closePopup)
+  ;[...sessions.values()].forEach(closeSession)
+}
+
+// 부모가 새로고침/이동되면 결과를 받을 곳이 없으므로 팝업도 닫는다
+window.addEventListener('pagehide', closeAllPopups)
+
+/* ---------- 아래 3개는 usePopup 전용. 같은 name 이라도 자기(owner)가 연 팝업만 다룬다 ---------- */
+
+function findSession(name, owner) {
+  const session = sessions.get(name)
+  return session?.owner === owner ? session : undefined
+}
+
+/** 열려 있는 팝업의 data 를 바꾼다. 보낼 수 없는 값이면 로그만 남기고 false (useEffect 에서 불러도 화면이 죽지 않게) */
+export function updatePopupData(name, owner, data) {
+  const session = findSession(name, owner)
+  if (!session) return false
+  try {
+    session.data = snapshot(data)
+    return post(session.win, INIT, session.data)
+  } catch (e) {
+    console.error('[popup] update 오류', e)
+    return false
+  }
+}
+
+export function isPopupOpen(name, owner) {
+  return !!findSession(name, owner)
+}
+
+/** 팝업을 닫는다 (onClose 호출됨) */
+export function closePopup(name, owner) {
+  const session = findSession(name, owner)
+  if (session) closeSession(session)
 }
 
 /* ------------------------------------------------------------------ */
@@ -237,9 +277,16 @@ export function sendToOpener(type, payload) {
   return isOpenedAsPopup() && post(window.opener, type, payload)
 }
 
-/** 결과를 부모에게 보내고 팝업을 닫는다. 인자 없이 호출하면 결과 없이 닫기 */
+/**
+ * 결과를 부모에게 보내고 팝업을 닫는다. 인자 없이 호출하면 결과 없이 닫기.
+ * onClick={closeSelf} 로 쓰면 클릭 이벤트가 결과로 넘어간다 → onClick={() => closeSelf()}
+ */
 export function closeSelf(result) {
-  if (result !== undefined) sendToOpener(RESULT, result)
+  try {
+    if (result !== undefined) sendToOpener(RESULT, result)
+  } catch (e) {
+    alert(e.message) // 창이 닫히면 콘솔도 사라지므로 alert 로 알린다
+  }
   window.close()
 }
 

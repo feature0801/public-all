@@ -3,6 +3,7 @@ export {
   PopupDataError,
   openPopup,
   openPopupForResult,
+  openExternal,
   closeAllPopups,
   isOpenedAsPopup,
   sendToOpener,

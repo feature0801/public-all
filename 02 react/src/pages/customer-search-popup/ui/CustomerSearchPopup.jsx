@@ -16,8 +16,8 @@ export function CustomerSearchPopup() {
 
   const query = useQuery({
     ...customerQueries.search(searchKeyword),
-    // 부모 데이터를 받은 뒤 초기 검색 (부모 없이 열리면 바로 검색)
-    enabled: received || !isOpenedAsPopup(),
+    // 부모 데이터를 받은 뒤 초기 검색 (부모 없이 열렸거나 사용자가 직접 검색하면 바로)
+    enabled: received || !isOpenedAsPopup() || searched !== null,
   })
   const rows = query.data ?? []
   const loading = query.isFetching

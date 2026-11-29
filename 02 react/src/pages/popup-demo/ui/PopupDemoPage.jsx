@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { USER_SEARCH_MSG, USER_SEARCH_POPUP_URL } from '@/domains/user'
-import { closeAllPopups, usePopup } from '@/shared/lib/popup'
+import { closeAllPopups, openExternal, usePopup } from '@/shared/lib/popup'
 
 const MAX_MULTI = 3
 
@@ -39,11 +39,10 @@ export function PopupDemoPage() {
 
   /* 2) 팝업 → 부모 콜백 + 부모 → 팝업 data 갱신 ------------------------- */
   // 팝업이 sendToOpener('add-user', user) 로 호출하면 실행된다.
-  // usePopup 이 handlers 를 ref 로 관리하므로 여기서 multi state 를 그대로 읽어도 항상 최신값이다.
+  // 팝업이 연달아 보내면 다시 렌더링되기 전에 또 실행될 수 있으므로 setMulti(prev => ...) 로 누적한다.
   const handleAddUser = (user) => {
     // 팝업에서도 막지만, 부모가 최종 검증
-    if (multi.some((u) => u.id === user.id) || multi.length >= MAX_MULTI) return
-    setMulti([...multi, user])
+    setMulti((prev) => (prev.some((u) => u.id === user.id) || prev.length >= MAX_MULTI ? prev : [...prev, user]))
     addLog(`handler 'add-user' 호출됨: ${user.name}`)
   }
 
@@ -95,10 +94,9 @@ export function PopupDemoPage() {
   }
 
   /* 4) 기타 ------------------------------------------------------------ */
-  // 외부 URL 은 postMessage 통신 불가, 단순 오픈만
-  const externalPopup = usePopup({ url: 'https://react.dev', width: 1000, height: 700, position: 'screen-center' })
   const handleOpenExternal = () => {
-    externalPopup.open()
+    // 외부 사이트는 openExternal (통신, 닫힘 감지 불가)
+    openExternal('https://react.dev', { width: 1000, height: 700, position: 'screen-center' })
     addLog('외부 URL 팝업 오픈')
   }
 
@@ -129,8 +127,8 @@ export function PopupDemoPage() {
         <h2>2. 팝업 → 부모 콜백, 부모 → 팝업 data 갱신</h2>
         <p className="desc">
           <code>usePopup({'{ url, handlers, onClose }'})</code> + <code>popup.open(data)</code> — 팝업이{' '}
-          <code>sendToOpener('add-user', user)</code> 를 호출하면 부모의 콜백이 실행됩니다. handler 안에서 state 를
-          그대로 읽어도 항상 최신값입니다. 부모 목록이 바뀌면 <code>popup.update(data)</code>로 팝업도 동기화되어 이미
+          <code>sendToOpener('add-user', user)</code> 를 호출하면 부모의 콜백이 실행됩니다. 연달아 보낼 수
+          있으므로 state 는 <code>setState(prev =&gt; ...)</code> 로 누적합니다. 부모 목록이 바뀌면 <code>popup.update(data)</code>로 팝업도 동기화되어 이미
           추가된 사용자와 {MAX_MULTI}명 초과는 팝업에서 비활성화됩니다.
         </p>
         <div className="btn-row">
